@@ -236,5 +236,16 @@
     "sha256": "766db08174c3b1027d0697d9633241023e332b85c169968403e9fe4cb1ed336e",
     "effortSource": "generation-session",
     "note": "会话选择 Gemini 4 Carbon (Medium)，写入 HTML 的模型在日志中记为 gemini-4-carbon-medium。"
+  },
+  {
+    "agent": "Antigravity",
+    "model": "gemini-4-neon",
+    "modelLabel": "Gemini 4 Neon",
+    "effort": "high",
+    "file": "artifacts/antigravity-gemini-4-neon-high-2026-12-03.html",
+    "generatedAt": "2026-12-02T16:04:49Z",
+    "prompt": "使用html + svg 实现 鹈鹕骑自行车",
+    "sha256": "059635c279a854e22b872ace57e8afc96f09463b3c0044b59861fef08cb2f506",
+    "effortSource": "generation-session"
   }
 ]
