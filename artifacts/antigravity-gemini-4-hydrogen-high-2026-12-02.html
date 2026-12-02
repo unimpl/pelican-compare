@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-0 m-0">
+  <div class="py-1 space-y-2.5 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pb-2 border-b border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-2">
+        <button id="play-btn" type="button" class="px-2.5 py-1 rounded-full font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">暂停</button>
+        <button id="bell-btn" type="button" class="px-2.5 py-1 rounded-full font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] hover:opacity-90 transition cursor-pointer">叮铃铃</button>
+        <button id="theme-btn" type="button" class="px-2.5 py-1 rounded-full font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--card-border)] hover:opacity-90 transition cursor-pointer">日落模式</button>
+      </div>
+      <label class="flex items-center gap-2 text-[var(--muted-foreground)] min-w-0">
+        <span>速度</span>
+        <input id="speed-slider" type="range" min="0.4" max="2.5" step="0.1" value="1.2" class="w-24 accent-[var(--primary)] max-w-full cursor-pointer" />
+        <span id="speed-readout" class="font-mono tabular-nums text-[var(--foreground)] w-8 text-right">1.2x</span>
+      </label>
+    </div>
+
+    <div class="w-full overflow-hidden rounded-lg border border-[var(--card-border)]">
+      <svg id="scene" viewBox="0 0 800 450" class="w-full h-auto max-h-[360px] block select-none" preserveAspectRatio="xMidYMid meet" role="img" aria-label="一只系着红白条纹领巾的鹈鹕在海岸公路上骑自行车">
+        <defs>
+          <linearGradient id="sky-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop id="sky-stop-1" offset="0%" stop-color="#5bbcf6" />
+            <stop id="sky-stop-2" offset="58%" stop-color="#a8e1fc" />
+            <stop id="sky-stop-3" offset="100%" stop-color="#fef3c7" />
+          </linearGradient>
+
+          <radialGradient id="sun-glow" cx="50%" cy="50%" r="50%">
+            <stop id="sun-glow-1" offset="0%" stop-color="#fde047" stop-opacity="0.95" />
+            <stop id="sun-glow-2" offset="55%" stop-color="#fef08a" stop-opacity="0.35" />
+            <stop offset="100%" stop-color="#fef08a" stop-opacity="0" />
+          </radialGradient>
+
+          <linearGradient id="sea-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop id="sea-stop-1" offset="0%" stop-color="#0284c7" />
+            <stop id="sea-stop-2" offset="100%" stop-color="#0369a1" />
+          </linearGradient>
+
+          <linearGradient id="road-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#334155" />
+            <stop offset="100%" stop-color="#1e293b" />
+          </linearGradient>
+
+          <linearGradient id="beak-grad" x1="0" y1="0" x2="1" y2="0.2">
+            <stop offset="0%" stop-color="#fb923c" />
+            <stop offset="65%" stop-color="#f97316" />
+            <stop offset="100%" stop-color="#ea580c" />
+          </linearGradient>
+
+          <linearGradient id="pouch-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fbbf24" />
+            <stop offset="65%" stop-color="#f59e0b" />
+            <stop offset="100%" stop-color="#d97706" />
+          </linearGradient>
+
+          <linearGradient id="wing-grad" x1="0" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="68%" stop-color="#e2e8f0" />
+            <stop offset="100%" stop-color="#cbd5e1" />
+          </linearGradient>
+
+          <clipPath id="scarf-clip">
+            <path d="M 358 145 C 344 156 320 165 292 162 C 304 176 326 184 358 175 Z" />
+          </clipPath>
+        </defs>
+
+        <!-- 天空与太阳 -->
+        <rect x="0" y="0" width="800" height="310" fill="url(#sky-grad)" />
+        <circle id="sun-halo" cx="670" cy="90" r="76" fill="url(#sun-glow)" />
+        <circle id="sun-core" cx="670" cy="90" r="30" fill="#fde047" />
+
+        <g id="clouds-far" opacity="0.72"></g>
+        <g id="clouds-near" opacity="0.92"></g>
+
+        <!-- 远山海岸 -->
+        <path id="distant-hills" d="M 0 306 Q 90 258 190 286 T 405 276 T 615 268 T 800 290 L 800 308 L 0 308 Z" fill="#7dd3fc" opacity="0.7" />
+        <path id="near-hills" d="M 0 307 Q 120 278 245 296 T 515 288 T 720 282 L 800 296 L 800 308 L 0 308 Z" fill="#38bdf8" opacity="0.48" />
+
+        <!-- 灯塔与海鸥 -->
+        <g id="lighthouse" transform="translate(650, 240)">
+          <polygon points="-7,66 7,66 4,18 -4,18" fill="#f8fafc" />
+          <polygon points="-5,48 5,48 4.5,35 -4.5,35" fill="#ef4444" />
+          <rect x="-6" y="12" width="12" height="6" rx="1" fill="#334155" />
+          <rect x="-4" y="5" width="8" height="7" fill="#fef08a" />
+          <polygon points="-6,5 6,5 0,-3" fill="#ef4444" />
+        </g>
+        <g id="distant-gulls" stroke="#475569" stroke-width="1.8" fill="none" stroke-linecap="round">
+          <path d="M 145 130 Q 152 123 159 130 Q 166 123 173 130" />
+          <path d="M 192 152 Q 197 147 202 152 Q 207 147 212 152" />
+          <path d="M 555 118 Q 561 112 567 118 Q 573 112 579 118" />
+        </g>
+
+        <!-- 大海与路缘 -->
+        <rect x="0" y="305" width="800" height="38" fill="url(#sea-grad)" />
+        <g id="sea-sparkles" opacity="0.5"></g>
+        <rect x="0" y="342" width="800" height="14" fill="#cbd5e1" />
+        <line x1="0" y1="342" x2="800" y2="342" stroke="#94a3b8" stroke-width="2" />
+        <g id="roadside-posts"></g>
+
+        <!-- 公路 -->
+        <rect x="0" y="356" width="800" height="94" fill="url(#road-grad)" />
+        <line x1="0" y1="356" x2="800" y2="356" stroke="#64748b" stroke-width="2" />
+        <g id="road-dashes"></g>
+
+        <!-- 地面阴影 -->
+        <ellipse id="ground-shadow" cx="395" cy="390" rx="168" ry="11" fill="#0f172a" opacity="0.28" />
+
+        <!-- 远侧腿、曲柄、翅膀 -->
+        <g id="far-leg-layer">
+          <line id="far-thigh" x1="350" y1="226" x2="395" y2="270" stroke="#e2e8f0" stroke-width="12" stroke-linecap="round" />
+          <line id="far-shin" x1="395" y1="270" x2="346" y2="328" stroke="#d97706" stroke-width="7.5" stroke-linecap="round" />
+          <g id="far-foot" transform="translate(346, 328)">
+            <path d="M -8 -2 L 17 -2 C 21 -2 23 2 20 5 L -9 5 C -12 5 -12 -2 -8 -2 Z" fill="#d97706" />
+          </g>
+        </g>
+        <g id="far-crank-layer">
+          <line id="far-crank" x1="380" y1="328" x2="346" y2="328" stroke="#64748b" stroke-width="5.5" stroke-linecap="round" />
+          <g id="far-pedal" transform="translate(346, 328)">
+            <rect x="-11" y="-3" width="22" height="6" rx="2" fill="#334155" />
+          </g>
+        </g>
+        <g id="far-wing-layer">
+          <path d="M 380 182 Q 422 174 454 180 Q 444 196 410 202 Q 388 202 378 192 Z" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1.2" />
+        </g>
+
+        <!-- 车轮 -->
+        <g id="wheels-layer">
+          <g id="rear-wheel" transform="translate(275, 323)">
+            <g id="rear-spokes"></g>
+            <circle cx="0" cy="0" r="62" fill="none" stroke="#1e293b" stroke-width="10" />
+            <circle cx="0" cy="0" r="57" fill="none" stroke="#fef3c7" stroke-width="2.2" opacity="0.85" />
+            <circle cx="0" cy="0" r="54" fill="none" stroke="#94a3b8" stroke-width="2.5" />
+            <circle cx="0" cy="0" r="12" fill="#94a3b8" stroke="#475569" stroke-width="2" />
+            <circle cx="0" cy="0" r="5" fill="#e2e8f0" />
+          </g>
+          <g id="front-wheel" transform="translate(515, 323)">
+            <g id="front-spokes"></g>
+            <circle cx="0" cy="0" r="62" fill="none" stroke="#1e293b" stroke-width="10" />
+            <circle cx="0" cy="0" r="57" fill="none" stroke="#fef3c7" stroke-width="2.2" opacity="0.85" />
+            <circle cx="0" cy="0" r="54" fill="none" stroke="#94a3b8" stroke-width="2.5" />
+            <circle cx="0" cy="0" r="8" fill="#94a3b8" stroke="#475569" stroke-width="2" />
+            <circle cx="0" cy="0" r="4" fill="#e2e8f0" />
+          </g>
+        </g>
+
+        <!-- 挡泥板与链条 -->
+        <g id="fenders-and-chain">
+          <path d="M 210 302 A 70 70 0 0 1 324 270" fill="none" stroke="#0f766e" stroke-width="6.5" stroke-linecap="round" />
+          <path d="M 210 302 A 70 70 0 0 1 324 270" fill="none" stroke="#5eead4" stroke-width="1.5" stroke-linecap="round" opacity="0.6" />
+          <line x1="275" y1="323" x2="220" y2="290" stroke="#94a3b8" stroke-width="1.8" />
+          <path d="M 455 288 A 70 70 0 0 1 578 292" fill="none" stroke="#0f766e" stroke-width="6.5" stroke-linecap="round" />
+          <path d="M 455 288 A 70 70 0 0 1 578 292" fill="none" stroke="#5eead4" stroke-width="1.5" stroke-linecap="round" opacity="0.6" />
+          <line x1="515" y1="323" x2="567" y2="282" stroke="#94a3b8" stroke-width="1.8" />
+          <path id="chain-loop"
+            d="M 274 311 L 378 304 A 24 24 0 0 1 382 352 L 276 335 A 12 12 0 0 1 274 311 Z"
+            fill="none" stroke="#334155" stroke-width="4" stroke-linejoin="round" />
+          <path id="chain-links"
+            d="M 274 311 L 378 304 A 24 24 0 0 1 382 352 L 276 335 A 12 12 0 0 1 274 311 Z"
+            fill="none" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="4 4" stroke-linejoin="round" />
+        </g>
+
+        <!-- 车架、座垫、车把、前篮 -->
+        <g id="bike-frame">
+          <line x1="275" y1="323" x2="380" y2="328" stroke="#0f766e" stroke-width="6" stroke-linecap="round" />
+          <line x1="275" y1="323" x2="335" y2="224" stroke="#0f766e" stroke-width="5" stroke-linecap="round" />
+          <line x1="380" y1="328" x2="335" y2="222" stroke="#0f766e" stroke-width="7.5" stroke-linecap="round" />
+          <path d="M 335 224 Q 402 222 468 214" fill="none" stroke="#0f766e" stroke-width="7" stroke-linecap="round" />
+          <path d="M 380 328 Q 434 295 476 236" fill="none" stroke="#0f766e" stroke-width="8" stroke-linecap="round" />
+          <path d="M 337 222 Q 402 220 467 212" fill="none" stroke="#5eead4" stroke-width="1.6" stroke-linecap="round" opacity="0.65" />
+          <path d="M 382 325 Q 433 293 474 235" fill="none" stroke="#5eead4" stroke-width="1.6" stroke-linecap="round" opacity="0.55" />
+          <line x1="468" y1="212" x2="477" y2="238" stroke="#115e59" stroke-width="10" stroke-linecap="round" />
+          <path d="M 477 238 Q 492 286 515 323" fill="none" stroke="#0f766e" stroke-width="6.5" stroke-linecap="round" />
+          <path d="M 478 238 Q 493 285 514 320" fill="none" stroke="#5eead4" stroke-width="1.3" stroke-linecap="round" opacity="0.55" />
+          <line x1="335" y1="222" x2="328" y2="203" stroke="#cbd5e1" stroke-width="5.5" stroke-linecap="round" />
+          <path d="M 318 206 C 314 211 321 213 317 216" fill="none" stroke="#94a3b8" stroke-width="2" />
+          <path d="M 336 206 C 332 211 339 213 335 216" fill="none" stroke="#94a3b8" stroke-width="2" />
+          <path d="M 297 198 C 304 191 344 194 352 200 C 354 205 344 208 326 207 C 306 207 294 204 297 198 Z" fill="#78350f" />
+          <path d="M 301 198 C 310 194 338 196 347 200" fill="none" stroke="#b45309" stroke-width="1.8" stroke-linecap="round" />
+          <line x1="468" y1="212" x2="461" y2="186" stroke="#cbd5e1" stroke-width="5.5" stroke-linecap="round" />
+          <path d="M 461 186 Q 456 179 448 180" fill="none" stroke="#94a3b8" stroke-width="4" stroke-linecap="round" />
+          <path d="M 461 186 Q 452 182 444 185" fill="none" stroke="#e2e8f0" stroke-width="4.5" stroke-linecap="round" />
+          <rect x="434" y="182" width="13" height="7" rx="3.5" transform="rotate(-12 440 185)" fill="#78350f" />
+          <g id="bike-bell" transform="translate(464, 181)">
+            <rect x="-4" y="2" width="8" height="4" fill="#64748b" />
+            <path d="M -7 2 A 7 7 0 0 1 7 2 Z" fill="#fbbf24" stroke="#b45309" stroke-width="1" />
+            <circle cx="0" cy="-5" r="1.5" fill="#d97706" />
+          </g>
+          <g id="basket-group">
+            <line x1="471" y1="218" x2="495" y2="218" stroke="#64748b" stroke-width="3" />
+            <line x1="484" y1="258" x2="514" y2="240" stroke="#64748b" stroke-width="2.5" />
+            <g id="basket-fish" transform="translate(524, 198)">
+              <path d="M -8 10 C -4 -4 8 -10 14 -6 C 18 -3 17 7 12 14 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="1.4" />
+              <path d="M 10 -4 C 13 -1 12 3 9 5" fill="none" stroke="#e0f2fe" stroke-width="1.4" stroke-linecap="round" />
+              <circle cx="10" cy="-2" r="1.7" fill="#0f172a" />
+              <circle cx="10.5" cy="-2.5" r="0.6" fill="#ffffff" />
+            </g>
+            <polygon points="492,198 548,198 541,242 496,242" fill="#d97706" stroke="#92400e" stroke-width="2" stroke-linejoin="round" />
+            <line x1="494" y1="210" x2="546" y2="210" stroke="#b45309" stroke-width="2" />
+            <line x1="495" y1="222" x2="544" y2="222" stroke="#b45309" stroke-width="2" />
+            <line x1="496" y1="234" x2="542" y2="234" stroke="#b45309" stroke-width="2" />
+            <line x1="506" y1="198" x2="508" y2="242" stroke="#92400e" stroke-width="1.5" opacity="0.65" />
+            <line x1="520" y1="198" x2="520" y2="242" stroke="#92400e" stroke-width="1.5" opacity="0.65" />
+            <line x1="534" y1="198" x2="532" y2="242" stroke="#92400e" stroke-width="1.5" opacity="0.65" />
+            <rect x="490" y="194" width="60" height="7" rx="3.5" fill="#b45309" stroke="#78350f" stroke-width="1.5" />
+          </g>
+        </g>
+
+        <!-- 鹈鹕主体 -->
+        <g id="pelican-body-group" class="cursor-pointer">
+          <g id="scarf-group">
+            <path d="M 358 145 C 344 156 320 165 292 162 C 304 176 326 184 358 175 Z" fill="#ef4444" />
+            <g clip-path="url(#scarf-clip)">
+              <path d="M 336 144 L 324 185" stroke="#ffffff" stroke-width="6" />
+              <path d="M 314 144 L 302 185" stroke="#ffffff" stroke-width="6" />
+            </g>
+            <path d="M 358 145 C 344 156 320 165 292 162 C 304 176 326 184 358 175 Z" fill="none" stroke="#b91c1c" stroke-width="1.3" stroke-linejoin="round" />
+          </g>
+          <path d="M 294 184 L 266 177 L 284 192 L 268 197 L 296 202 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" stroke-linejoin="round" />
+          <path d="M 277 180 L 266 177 L 274 185 Z" fill="#475569" />
+          <path d="M 278 194 L 268 197 L 279 199 Z" fill="#475569" />
+          <path d="M 292 186
+                   C 296 154 328 146 355 152
+                   C 365 134 366 105 373 88
+                   C 378 72 396 67 411 76
+                   C 419 82 419 95 412 103
+                   C 400 116 392 135 390 160
+                   C 394 188 386 226 355 232
+                   C 324 237 289 216 292 186 Z"
+                fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" stroke-linejoin="round" />
+          <path d="M 358 143 Q 375 151 391 144 L 391 155 Q 375 162 356 154 Z" fill="#ef4444" stroke="#b91c1c" stroke-width="1.2" />
+          <path d="M 366 146 L 365 158 M 378 148 L 377 159" stroke="#ffffff" stroke-width="3.5" />
+          <path d="M 377 80 Q 362 72 355 77 Q 365 84 373 88 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1" />
+          <path d="M 374 88 Q 360 85 353 91 Q 363 95 372 95 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1" />
+          <path d="M 332 226 C 362 229 384 214 388 188 C 383 207 362 219 332 226 Z" fill="#f1f5f9" />
+          <g id="pelican-face">
+            <ellipse cx="399" cy="84" rx="7" ry="6" fill="#fef3c7" opacity="0.85" />
+            <circle cx="400" cy="83" r="4.2" fill="#0f172a" />
+            <circle cx="401.6" cy="81.4" r="1.4" fill="#ffffff" />
+            <path id="pelican-eyelid" d="M 395 83 Q 400 86 405 83" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" opacity="0" />
+          </g>
+          <g id="pelican-beak-group">
+            <path id="pelican-pouch"
+                  d="M 412 88 L 516 98 C 508 128 476 144 443 139 C 419 135 403 119 402 103 Z"
+                  fill="url(#pouch-grad)" stroke="#b45309" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M 424 104 Q 456 124 494 111" fill="none" stroke="#fef3c7" stroke-width="1.6" stroke-linecap="round" opacity="0.65" />
+            <path d="M 418 113 Q 454 134 484 123" fill="none" stroke="#d97706" stroke-width="1.3" stroke-linecap="round" opacity="0.55" />
+            <path id="pelican-upper-beak"
+                  d="M 411 76 C 446 74 494 82 524 91 C 530 93 531 101 524 105 C 520 107 517 101 516 98 C 484 95 442 91 412 89 Z"
+                  fill="url(#beak-grad)" stroke="#c2410c" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M 424 80 Q 472 82 514 91" fill="none" stroke="#fed7aa" stroke-width="1.6" stroke-linecap="round" opacity="0.7" />
+            <circle cx="426" cy="81" r="1.3" fill="#9a3412" />
+          </g>
+        </g>
+
+        <!-- 近侧传动与腿脚 -->
+        <g id="near-drivetrain">
+          <g id="chainring" transform="translate(380, 328)">
+            <circle cx="0" cy="0" r="24" fill="#94a3b8" stroke="#475569" stroke-width="2" />
+            <circle cx="0" cy="0" r="17" fill="#1e293b" opacity="0.22" />
+            <circle cx="0" cy="-12" r="4" fill="#f8fafc" />
+            <circle cx="10.4" cy="6" r="4" fill="#f8fafc" />
+            <circle cx="-10.4" cy="6" r="4" fill="#f8fafc" />
+            <circle cx="0" cy="0" r="6" fill="#64748b" stroke="#334155" stroke-width="1.5" />
+          </g>
+          <line id="near-thigh" x1="350" y1="226" x2="405" y2="275" stroke="#ffffff" stroke-width="13.5" stroke-linecap="round" />
+          <line id="near-thigh-edge" x1="350" y1="226" x2="405" y2="275" stroke="#cbd5e1" stroke-width="1.4" stroke-linecap="round" opacity="0.7" />
+          <line id="near-shin" x1="405" y1="275" x2="414" y2="328" stroke="#f59e0b" stroke-width="8" stroke-linecap="round" />
+          <line id="near-crank" x1="380" y1="328" x2="414" y2="328" stroke="#cbd5e1" stroke-width="6.5" stroke-linecap="round" />
+          <g id="near-pedal" transform="translate(414, 328)">
+            <rect x="-12" y="-3.5" width="24" height="7" rx="2.5" fill="#1e293b" />
+          </g>
+          <g id="near-foot" transform="translate(414, 328)">
+            <path d="M -9 -3 L 19 -3 C 24 -3 25 2 21 5 L -10 5 C -14 5 -13 -3 -9 -3 Z" fill="#f59e0b" stroke="#b45309" stroke-width="1.2" />
+            <line x1="2" y1="-1" x2="15" y2="-1" stroke="#fcd34d" stroke-width="1.2" stroke-linecap="round" />
+          </g>
+        </g>
+
+        <!-- 近侧翅膀 -->
+        <g id="near-wing-layer" class="cursor-pointer">
+          <path d="M 352 174
+                   C 340 192 346 212 369 213
+                   C 394 214 426 198 446 187
+                   C 449 182 444 176 435 178
+                   C 414 182 394 174 378 166
+                   C 368 161 358 165 352 174 Z"
+                fill="url(#wing-grad)" stroke="#94a3b8" stroke-width="1.4" stroke-linejoin="round" />
+          <path d="M 366 196 Q 389 201 416 192" fill="none" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round" />
+          <path d="M 372 186 Q 394 191 422 185" fill="none" stroke="#cbd5e1" stroke-width="1.5" stroke-linecap="round" />
+        </g>
+
+        <!-- 车铃声波与微风线条 -->
+        <g id="bell-waves" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" opacity="0">
+          <path d="M 476 172 A 12 12 0 0 1 482 186" />
+          <path d="M 483 166 A 20 20 0 0 1 492 188" />
+        </g>
+        <g id="wind-streaks" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.5"></g>
+      </svg>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const WHEEL_R = 62;
+      const BB_X = 380;
+      const BB_Y = 328;
+      const CRANK_R = 34;
+      const HIP_BASE_X = 350;
+      const HIP_BASE_Y = 226;
+      const THIGH_LEN = 82;
+      const SHIN_LEN = 82;
+
+      let isPlaying = true;
+      let speedFactor = 1.2;
+      let crankAngle = 0;
+      let wheelDeg = 0;
+      let worldDist = 0;
+      let chainOffset = 0;
+      let elapsed = 0;
+      let lastTime = null;
+      let bellTimer = 0;
+      let blinkTimer = 2.8;
+      let isSunset = false;
+
+      const playBtn = document.getElementById("play-btn");
+      const speedSlider = document.getElementById("speed-slider");
+      const speedReadout = document.getElementById("speed-readout");
+      const bellBtn = document.getElementById("bell-btn");
+      const themeBtn = document.getElementById("theme-btn");
+
+      const rearSpokesGroup = document.getElementById("rear-spokes");
+      const frontSpokesGroup = document.getElementById("front-spokes");
+      const chainringGroup = document.getElementById("chainring");
+      const chainLinks = document.getElementById("chain-links");
+
+      const farThigh = document.getElementById("far-thigh");
+      const farShin = document.getElementById("far-shin");
+      const farFoot = document.getElementById("far-foot");
+      const farCrank = document.getElementById("far-crank");
+      const farPedal = document.getElementById("far-pedal");
+
+      const nearThigh = document.getElementById("near-thigh");
+      const nearThighEdge = document.getElementById("near-thigh-edge");
+      const nearShin = document.getElementById("near-shin");
+      const nearFoot = document.getElementById("near-foot");
+      const nearCrank = document.getElementById("near-crank");
+      const nearPedal = document.getElementById("near-pedal");
+
+      const pelicanBodyGroup = document.getElementById("pelican-body-group");
+      const farWingLayer = document.getElementById("far-wing-layer");
+      const nearWingLayer = document.getElementById("near-wing-layer");
+      const scarfGroup = document.getElementById("scarf-group");
+      const pelicanBeakGroup = document.getElementById("pelican-beak-group");
+      const pelicanPouch = document.getElementById("pelican-pouch");
+      const pelicanEyelid = document.getElementById("pelican-eyelid");
+      const basketFish = document.getElementById("basket-fish");
+      const bellWaves = document.getElementById("bell-waves");
+      const groundShadow = document.getElementById("ground-shadow");
+
+      const cloudsFarGroup = document.getElementById("clouds-far");
+      const cloudsNearGroup = document.getElementById("clouds-near");
+      const seaSparklesGroup = document.getElementById("sea-sparkles");
+      const roadsidePostsGroup = document.getElementById("roadside-posts");
+      const roadDashesGroup = document.getElementById("road-dashes");
+      const windStreaksGroup = document.getElementById("wind-streaks");
+
+      function createSvgEl(tag, attrs) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, v);
+        }
+        return el;
+      }
+
+      function populateSpokes(group) {
+        const count = 12;
+        for (let i = 0; i < count; i++) {
+          const angle = (i * Math.PI * 2) / count;
+          group.appendChild(
+            createSvgEl("line", {
+              x1: 0,
+              y1: 0,
+              x2: (Math.cos(angle) * 53).toFixed(2),
+              y2: (Math.sin(angle) * 53).toFixed(2),
+              stroke: "#cbd5e1",
+              "stroke-width": "1.35"
+            })
+          );
+        }
+        group.appendChild(createSvgEl("rect", { x: -1.5, y: -53, width: 3, height: 7, rx: 1, fill: "#475569" }));
+        group.appendChild(createSvgEl("rect", { x: 24, y: -3, width: 11, height: 6, rx: 2, fill: "#f59e0b" }));
+      }
+
+      populateSpokes(rearSpokesGroup);
+      populateSpokes(frontSpokesGroup);
+
+      function buildCloudNodes(list, parent, fill) {
+        return list.map((c) => {
+          const g = createSvgEl("g", { transform: `translate(${c.x}, ${c.y}) scale(${c.s})` });
+          g.appendChild(createSvgEl("ellipse", { cx: 0, cy: 6, rx: 42, ry: 15, fill }));
+          g.appendChild(createSvgEl("circle", { cx: -18, cy: 0, r: 16, fill }));
+          g.appendChild(createSvgEl("circle", { cx: 4, cy: -6, r: 20, fill }));
+          g.appendChild(createSvgEl("circle", { cx: 24, cy: 2, r: 14, fill }));
+          parent.appendChild(g);
+          return { el: g, baseX: c.x, y: c.y, s: c.s };
+        });
+      }
+
+      const farCloudNodes = buildCloudNodes(
+        [{ x: 110, y: 74, s: 0.78 }, { x: 420, y: 56, s: 0.9 }, { x: 730, y: 82, s: 0.72 }],
+        cloudsFarGroup,
+        "#ffffff"
+      );
+      const nearCloudNodes = buildCloudNodes(
+        [{ x: 240, y: 118, s: 1.05 }, { x: 580, y: 105, s: 0.95 }],
+        cloudsNearGroup,
+        "#ffffff"
+      );
+
+      const sparkleNodes = [];
+      for (let i = 0; i < 14; i++) {
+        const bx = (i * 64 + 15) % 860;
+        const rect = createSvgEl("rect", {
+          x: bx,
+          y: 313 + (i % 3) * 10,
+          width: 16 + (i % 4) * 7,
+          height: 2.4,
+          rx: 1.2,
+          fill: "#e0f2fe"
+        });
+        seaSparklesGroup.appendChild(rect);
+        sparkleNodes.push({ el: rect, baseX: bx });
+      }
+
+      const postNodes = [];
+      for (let i = 0; i < 7; i++) {
+        const bx = i * 140;
+        const g = createSvgEl("g", { transform: `translate(${bx}, 324)` });
+        g.appendChild(createSvgEl("rect", { x: -3.5, y: 0, width: 7, height: 24, rx: 2, fill: "#f8fafc", stroke: "#94a3b8", "stroke-width": "1" }));
+        g.appendChild(createSvgEl("rect", { x: -3.5, y: 5, width: 7, height: 4, fill: "#f97316" }));
+        roadsidePostsGroup.appendChild(g);
+        postNodes.push({ el: g, baseX: bx });
+      }
+
+      const dashNodes = [];
+      for (let i = 0; i < 10; i++) {
+        const bx = i * 96;
+        const rect = createSvgEl("rect", { x: bx, y: 400, width: 48, height: 6, rx: 3, fill: "#fde047", opacity: "0.88" });
+        roadDashesGroup.appendChild(rect);
+        dashNodes.push({ el: rect, baseX: bx });
+      }
+
+      const windNodes = [];
+      for (let i = 0; i < 4; i++) {
+        const bx = 120 + i * 165;
+        const by = 135 + (i % 2) * 58;
+        const line = createSvgEl("line", { x1: bx, y1: by, x2: bx + 28, y2: by, stroke: "#ffffff", "stroke-width": "2", "stroke-linecap": "round" });
+        windStreaksGroup.appendChild(line);
+        windNodes.push({ el: line, baseX: bx, y: by });
+      }
+
+      function solveKnee(hipX, hipY, footX, footY, l1, l2) {
+        const dx = footX - hipX;
+        const dy = footY - hipY;
+        const rawDist = Math.hypot(dx, dy);
+        const d = Math.max(Math.abs(l1 - l2) + 0.5, Math.min(rawDist, l1 + l2 - 0.5));
+        const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+        const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+        const ux = dx / (rawDist || 1);
+        const uy = dy / (rawDist || 1);
+        return { x: hipX + a * ux + h * uy, y: hipY + a * uy - h * ux };
+      }
+
+      function wrapPos(val, period, minVal) {
+        return (((val - minVal) % period) + period) % period + minVal;
+      }
+
+      function updateScene(dt) {
+        if (isPlaying) {
+          elapsed += dt;
+          const omega = 2 * Math.PI * 1.15 * speedFactor;
+          crankAngle += omega * dt;
+          const wheelOmega = omega * 1.45;
+          wheelDeg = (wheelDeg + (wheelOmega * 180) / Math.PI * dt) % 360;
+          const ds = wheelOmega * WHEEL_R * dt;
+          worldDist += ds;
+          chainOffset = (chainOffset - ds * 0.65) % 40;
+        }
+
+        rearSpokesGroup.setAttribute("transform", `rotate(${wheelDeg.toFixed(2)})`);
+        frontSpokesGroup.setAttribute("transform", `rotate(${wheelDeg.toFixed(2)})`);
+        chainringGroup.setAttribute("transform", `translate(${BB_X}, ${BB_Y}) rotate(${((crankAngle * 180) / Math.PI).toFixed(2)})`);
+        chainLinks.setAttribute("stroke-dashoffset", chainOffset.toFixed(2));
+
+        const bob = Math.sin(crankAngle * 2) * 2.3;
+        const hipX = HIP_BASE_X;
+        const hipY = HIP_BASE_Y + bob;
+
+        const nearPedalX = BB_X + Math.cos(crankAngle) * CRANK_R;
+        const nearPedalY = BB_Y + Math.sin(crankAngle) * CRANK_R;
+        const farPedalX = BB_X + Math.cos(crankAngle + Math.PI) * CRANK_R;
+        const farPedalY = BB_Y + Math.sin(crankAngle + Math.PI) * CRANK_R;
+
+        nearCrank.setAttribute("x2", nearPedalX.toFixed(2));
+        nearCrank.setAttribute("y2", nearPedalY.toFixed(2));
+        nearPedal.setAttribute("transform", `translate(${nearPedalX.toFixed(2)}, ${nearPedalY.toFixed(2)})`);
+
+        farCrank.setAttribute("x2", farPedalX.toFixed(2));
+        farCrank.setAttribute("y2", farPedalY.toFixed(2));
+        farPedal.setAttribute("transform", `translate(${farPedalX.toFixed(2)}, ${farPedalY.toFixed(2)})`);
+
+        const nearKnee = solveKnee(hipX + 2, hipY, nearPedalX, nearPedalY, THIGH_LEN, SHIN_LEN);
+        const farKnee = solveKnee(hipX - 4, hipY - 2, farPedalX, farPedalY, THIGH_LEN, SHIN_LEN);
+
+        nearThigh.setAttribute("x1", (hipX + 2).toFixed(2));
+        nearThigh.setAttribute("y1", hipY.toFixed(2));
+        nearThigh.setAttribute("x2", nearKnee.x.toFixed(2));
+        nearThigh.setAttribute("y2", nearKnee.y.toFixed(2));
+        nearThighEdge.setAttribute("x1", (hipX + 2).toFixed(2));
+        nearThighEdge.setAttribute("y1", hipY.toFixed(2));
+        nearThighEdge.setAttribute("x2", nearKnee.x.toFixed(2));
+        nearThighEdge.setAttribute("y2", nearKnee.y.toFixed(2));
+        nearShin.setAttribute("x1", nearKnee.x.toFixed(2));
+        nearShin.setAttribute("y1", nearKnee.y.toFixed(2));
+        nearShin.setAttribute("x2", nearPedalX.toFixed(2));
+        nearShin.setAttribute("y2", nearPedalY.toFixed(2));
+        nearFoot.setAttribute("transform", `translate(${nearPedalX.toFixed(2)}, ${nearPedalY.toFixed(2)})`);
+
+        farThigh.setAttribute("x1", (hipX - 4).toFixed(2));
+        farThigh.setAttribute("y1", (hipY - 2).toFixed(2));
+        farThigh.setAttribute("x2", farKnee.x.toFixed(2));
+        farThigh.setAttribute("y2", farKnee.y.toFixed(2));
+        farShin.setAttribute("x1", farKnee.x.toFixed(2));
+        farShin.setAttribute("y1", farKnee.y.toFixed(2));
+        farShin.setAttribute("x2", farPedalX.toFixed(2));
+        farShin.setAttribute("y2", farPedalY.toFixed(2));
+        farFoot.setAttribute("transform", `translate(${farPedalX.toFixed(2)}, ${farPedalY.toFixed(2)})`);
+
+        const tilt = Math.cos(crankAngle * 2) * 0.8;
+        pelicanBodyGroup.setAttribute("transform", `translate(0, ${bob.toFixed(2)}) rotate(${tilt.toFixed(2)} 350 200)`);
+        farWingLayer.setAttribute("transform", `translate(0, ${(bob * 0.6).toFixed(2)})`);
+        nearWingLayer.setAttribute("transform", `translate(0, ${(bob * 0.7).toFixed(2)}) rotate(${(-bob * 0.7).toFixed(2)} 444 184)`);
+        scarfGroup.setAttribute("transform", `rotate(${(Math.sin(elapsed * 7.5 * speedFactor) * 4.2).toFixed(2)} 358 156)`);
+        groundShadow.setAttribute("rx", (168 - bob * 1.4).toFixed(2));
+
+        for (const c of farCloudNodes) {
+          c.el.setAttribute("transform", `translate(${wrapPos(c.baseX - worldDist * 0.04, 920, -80).toFixed(1)}, ${c.y}) scale(${c.s})`);
+        }
+        for (const c of nearCloudNodes) {
+          c.el.setAttribute("transform", `translate(${wrapPos(c.baseX - worldDist * 0.08, 940, -90).toFixed(1)}, ${c.y}) scale(${c.s})`);
+        }
+        for (const s of sparkleNodes) {
+          s.el.setAttribute("x", wrapPos(s.baseX - worldDist * 0.2, 860, -40).toFixed(1));
+        }
+        for (const p of postNodes) {
+          p.el.setAttribute("transform", `translate(${wrapPos(p.baseX - worldDist * 0.55, 980, -90).toFixed(1)}, 324)`);
+        }
+        for (const d of dashNodes) {
+          d.el.setAttribute("x", wrapPos(d.baseX - worldDist, 960, -80).toFixed(1));
+        }
+        for (const w of windNodes) {
+          const nx = wrapPos(w.baseX - worldDist * 1.25, 900, -50);
+          w.el.setAttribute("x1", nx.toFixed(1));
+          w.el.setAttribute("x2", (nx + 28).toFixed(1));
+        }
+        windStreaksGroup.setAttribute("opacity", Math.min(0.65, 0.18 * speedFactor).toFixed(2));
+
+        blinkTimer -= dt;
+        if (blinkTimer <= 0) blinkTimer = 2.6 + Math.random() * 2.5;
+        pelicanEyelid.setAttribute("opacity", blinkTimer < 0.14 ? "1" : "0");
+
+        if (bellTimer > 0) {
+          bellTimer = Math.max(0, bellTimer - dt);
+          const p = 1 - bellTimer / 0.85;
+          const waveOpacity = Math.sin(p * Math.PI);
+          const scale = 1 + p * 0.45;
+          bellWaves.setAttribute("opacity", waveOpacity.toFixed(2));
+          bellWaves.setAttribute("transform", `translate(${(474 * (1 - scale)).toFixed(1)}, ${(178 * (1 - scale)).toFixed(1)}) scale(${scale.toFixed(3)})`);
+          const beakBounce = Math.sin(p * Math.PI * 3) * 5 * (1 - p);
+          pelicanPouch.setAttribute("transform", `rotate(${(beakBounce * 1.3).toFixed(2)} 412 88)`);
+          pelicanBeakGroup.setAttribute("transform", `rotate(${(-beakBounce * 0.7).toFixed(2)} 411 82)`);
+          const fishHop = -Math.abs(Math.sin(p * Math.PI * 2)) * 10 * (1 - p);
+          basketFish.setAttribute("transform", `translate(524, ${(198 + fishHop).toFixed(2)})`);
+        } else {
+          bellWaves.setAttribute("opacity", "0");
+          pelicanPouch.removeAttribute("transform");
+          pelicanBeakGroup.removeAttribute("transform");
+          basketFish.setAttribute("transform", "translate(524, 198)");
+        }
+      }
+
+      function tick(now) {
+        if (lastTime === null) lastTime = now;
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        updateScene(dt);
+        requestAnimationFrame(tick);
+      }
+
+      function triggerBell() {
+        bellTimer = 0.85;
+      }
+
+      function toggleTheme() {
+        isSunset = !isSunset;
+        const sky1 = document.getElementById("sky-stop-1");
+        const sky2 = document.getElementById("sky-stop-2");
+        const sky3 = document.getElementById("sky-stop-3");
+        const sunCore = document.getElementById("sun-core");
+        const sunGlow1 = document.getElementById("sun-glow-1");
+        const sea1 = document.getElementById("sea-stop-1");
+        const sea2 = document.getElementById("sea-stop-2");
+        const distantHills = document.getElementById("distant-hills");
+        const nearHills = document.getElementById("near-hills");
+
+        if (isSunset) {
+          sky1.setAttribute("stop-color", "#7c3aed");
+          sky2.setAttribute("stop-color", "#f97316");
+          sky3.setAttribute("stop-color", "#fde047");
+          sunCore.setAttribute("fill", "#fb923c");
+          sunGlow1.setAttribute("stop-color", "#fb923c");
+          sea1.setAttribute("stop-color", "#1e3a8a");
+          sea2.setAttribute("stop-color", "#0f172a");
+          distantHills.setAttribute("fill", "#a855f7");
+          nearHills.setAttribute("fill", "#ec4899");
+          themeBtn.textContent = "晴天模式";
+        } else {
+          sky1.setAttribute("stop-color", "#5bbcf6");
+          sky2.setAttribute("stop-color", "#a8e1fc");
+          sky3.setAttribute("stop-color", "#fef3c7");
+          sunCore.setAttribute("fill", "#fde047");
+          sunGlow1.setAttribute("stop-color", "#fde047");
+          sea1.setAttribute("stop-color", "#0284c7");
+          sea2.setAttribute("stop-color", "#0369a1");
+          distantHills.setAttribute("fill", "#7dd3fc");
+          nearHills.setAttribute("fill", "#38bdf8");
+          themeBtn.textContent = "日落模式";
+        }
+      }
+
+      playBtn.addEventListener("click", () => {
+        isPlaying = !isPlaying;
+        playBtn.textContent = isPlaying ? "暂停" : "继续";
+      });
+
+      speedSlider.addEventListener("input", (e) => {
+        speedFactor = parseFloat(e.target.value);
+        speedReadout.textContent = speedFactor.toFixed(1) + "x";
+      });
+
+      bellBtn.addEventListener("click", triggerBell);
+      themeBtn.addEventListener("click", toggleTheme);
+      pelicanBodyGroup.addEventListener("click", triggerBell);
+      nearWingLayer.addEventListener("click", triggerBell);
+
+      updateScene(0);
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

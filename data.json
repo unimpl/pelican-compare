@@ -212,5 +212,29 @@
     "prompt": "使用html + svg 实现 鹈鹕骑自行车\n",
     "sha256": "ad9c6a44da345bbe7a80825e935167cf95db9f95306048c8f28ac19e99396206",
     "effortSource": "generation-session"
+  },
+  {
+    "agent": "Antigravity",
+    "model": "gemini-4-hydrogen",
+    "modelLabel": "Gemini 4 Hydrogen",
+    "effort": "high",
+    "file": "artifacts/antigravity-gemini-4-hydrogen-high-2026-12-02.html",
+    "generatedAt": "2026-12-02T15:45:05Z",
+    "prompt": "使用html + svg 实现 鹈鹕骑自行车",
+    "sha256": "0124bdc82ce47d0b4dd5b0259c5dad593bcd55aab50ef6e0145077717d6074e3",
+    "effortSource": "generation-session",
+    "note": "会话选择 Gemini 4 Neon (High)，由 Neon 规划。写入此 HTML 的模型在日志中记为 gemini-4-hydrogen-high。"
+  },
+  {
+    "agent": "Antigravity",
+    "model": "gemini-4-carbon",
+    "modelLabel": "Gemini 4 Carbon",
+    "effort": "medium",
+    "file": "artifacts/antigravity-gemini-4-carbon-medium-2026-12-02.html",
+    "generatedAt": "2026-12-02T15:47:16Z",
+    "prompt": "使用html + svg 实现 鹈鹕骑自行车",
+    "sha256": "766db08174c3b1027d0697d9633241023e332b85c169968403e9fe4cb1ed336e",
+    "effortSource": "generation-session",
+    "note": "会话选择 Gemini 4 Carbon (Medium)，写入 HTML 的模型在日志中记为 gemini-4-carbon-medium。"
   }
 ]
